@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dde1e4">
+<title>Phòng khách</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --plate: #dde1e4;     /* mặt nền, như mặt công tắc tường */
+    --surface: #f5f6f7;
+    --ink: #1c2226;
+    --mute: #66717a;
+    --line: #cfd4d8;
+    --lamp: #f2b632;      /* chỉ dùng khi thiết bị đang bật */
+    --lamp-ink: #2b2000;
+    --r: 20px;            /* bo góc ngoài; phần tử bên trong = 20 - 4 padding = 16 */
+    --shadow: 0 1px 1px rgba(20,30,40,.06), 0 2px 4px rgba(20,30,40,.05), 0 8px 16px rgba(20,30,40,.04);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Be Vietnam Pro", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: var(--plate); color: var(--ink);
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  button, input { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Đầu trang: nhiệt độ là thứ duy nhất được làm to */
+  .top { padding: 8px 4px 22px; }
+  .room { font-size: 15px; color: var(--mute); font-weight: 500; }
+  .temp { font-size: 76px; font-weight: 700; letter-spacing: -.04em; line-height: 1.05; margin-top: 4px; }
+  .temp sup { font-size: 28px; font-weight: 500; letter-spacing: 0; vertical-align: top; position: relative; top: 12px; margin-left: 2px; color: var(--mute); }
+  .meta { font-size: 14px; color: var(--mute); margin-top: 6px; text-wrap: balance; }
+
+  /* Nhóm điều khiển: một khối, ngăn bằng đường kẻ, không chia thẻ rời */
+  .group { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 4px; }
+  .item { padding: 14px 12px; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .head b { font-weight: 600; font-size: 16px; display: block; }
+  .head span { font-size: 13px; color: var(--mute); }
+  .head .num { transition: color .2s; }
+
+  /* Công tắc dạng rocker */
+  .rocker { position: relative; width: 58px; height: 34px; flex: none; }
+  .rocker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .rocker i { position: absolute; inset: 0; border-radius: 17px; background: #c4cace; box-shadow: inset 0 1px 2px rgba(0,0,0,.18); transition: background-color .2s ease-out; }
+  .rocker i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.28); transition: transform .2s cubic-bezier(.3,.7,.3,1); }
+  .rocker input:checked + i { background: var(--lamp); }
+  .rocker input:checked + i::after { transform: translateX(24px); }
+  .rocker input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .rocker input:active + i::after { width: 32px; }
+  .rocker input:checked:active + i::after { transform: translateX(20px); }
+
+  /* Thanh trượt */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin-top: 2px; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--ink) var(--p, 0%), var(--line) var(--p, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--ink); }
+  input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  input[type=range]:disabled { opacity: .4; }
+  input[type=range]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+
+  /* Nút chọn nhiều mức: bo góc đồng tâm (ngoài 16, trong 12) */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--plate); border-radius: 16px; margin-top: 8px; }
+  .seg button { border: 0; background: transparent; border-radius: 12px; min-height: 44px; font-size: 15px; font-weight: 500; color: var(--mute); cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out, transform .1s; }
+  .seg button:active { transform: scale(.96); }
+  .seg button[aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.14); font-weight: 600; }
+  .seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  /* Cửa: giữ nút để mở, tránh bấm nhầm */
+  .door { position: relative; overflow: hidden; width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .1s; }
+  .door:active { transform: scale(.98); }
+  .door::before { content: ""; position: absolute; inset: 0; background: var(--lamp); transform: scaleX(var(--hold, 0)); transform-origin: left; }
+  .door span { position: relative; mix-blend-mode: normal; color: #fff; }
+  .door.holding span { color: var(--lamp-ink); }
+  .door:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .door.open { background: var(--lamp); color: var(--lamp-ink); }
+  .door.open span { color: var(--lamp-ink); }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 4px 0; font-size: 13px; color: var(--mute); }
+  .foot button { border: 0; background: none; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  [aria-live] { min-height: 1.2em; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="top" aria-label="Nhiệt độ phòng">
+    <div class="room">Phòng khách</div>
+    <div class="temp num"><span id="temp">--</span><sup>°C</sup></div>
+    <p class="meta num" id="meta">Đang đọc cảm biến</p>
+  </section>
+
+  <section class="group" aria-label="Điều khiển">
+    <div class="item">
+      <div class="head"><div><b>Đèn trần</b><span class="num" id="l1s"></span></div>
+        <label class="rocker"><input type="checkbox" id="l1" aria-label="Đèn trần"><i></i></label></div>
+      <input type="range" id="l1r" min="10" max="100" aria-label="Độ sáng đèn trần">
+    </div>
+    <div class="item">
+      <div class="head"><div><b>Đèn bàn</b><span class="num" id="l2s"></span></div>
+        <label class="rocker"><input type="checkbox" id="l2" aria-label="Đèn bàn"><i></i></label></div>
+    </div>
+    <div class="item">
+      <div class="head"><div><b>Quạt</b><span id="fanS"></span></div></div>
+      <div class="seg" id="fan" role="group" aria-label="Tốc độ quạt"></div>
+    </div>
+    <div class="item">
+      <div class="head"><div><b>Rèm cửa</b><span class="num" id="curS"></span></div></div>
+      <input type="range" id="cur" min="0" max="100" aria-label="Độ mở rèm">
+      <div class="seg" id="curBtns" role="group" aria-label="Rèm">
+        <button data-c="0">Đóng</button><button data-c="stop">Dừng</button><button data-c="100">Mở</button>
+      </div>
+    </div>
+    <div class="item">
+      <div class="head"><div><b>Cửa chính</b><span id="doorS">Đã khóa</span></div></div>
+      <button class="door" id="door"><span>Giữ để mở cửa</span></button>
+    </div>
+  </section>
+
+  <div class="foot"><span id="last" aria-live="polite">Chưa có thao tác</span><button id="off">Tắt hết</button></div>
+</main>
+
+<script>
+/* ===== Trạng thái ===== */
+const S = { l1:{on:true,lv:80}, l2:{on:false}, fan:0, cur:0, locked:true, t:29.5, h:68 };
+const $ = id => document.getElementById(id);
+
+/* ===== Gửi lệnh tới thiết bị =====
+   Hiện chỉ ghi log. Khi có ESP32 thay bằng:
+   MQTT: client.publish("home/living/" + device, JSON.stringify(value))
+   HTTP: fetch("http://<IP-ESP32>/" + device, {method:"POST", body: JSON.stringify(value)}) */
+function send(device, value, msg) {
+  console.log("CMD", device, value);
+  $("last").textContent = new Date().toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"}) + " · " + msg;
+}
+
+/* ===== Hiển thị ===== */
+function fill(el, v, max) { el.style.setProperty("--p", ((v - el.min) / (max - el.min) * 100) + "%"); }
+function render() {
+  $("l1").checked = S.l1.on; $("l1r").value = S.l1.lv; $("l1r").disabled = !S.l1.on;
+  fill($("l1r"), S.l1.lv, 100);
+  $("l1s").textContent = S.l1.on ? "Sáng " + S.l1.lv + "%" : "Tắt";
+  $("l2").checked = S.l2.on; $("l2s").textContent = S.l2.on ? "Đang bật" : "Tắt";
+  $("fanS").textContent = S.fan ? "Mức " + S.fan : "Tắt";
+  $("fan").innerHTML = [0,1,2,3].map(n => `<button data-f="${n}" aria-pressed="${S.fan===n}">${n ? n : "Tắt"}</button>`).join("");
+  $("cur").value = S.cur; fill($("cur"), S.cur, 100);
+  $("curS").textContent = S.cur === 0 ? "Đóng" : S.cur === 100 ? "Mở hết" : "Mở " + S.cur + "%";
+  $("doorS").textContent = S.locked ? "Đã khóa" : "Đang mở, tự khóa sau 5 giây";
+}
+
+/* ===== Sự kiện ===== */
+$("l1").onchange = e => { S.l1.on = e.target.checked; render(); send("light_main", S.l1, "Đèn trần " + (S.l1.on ? "bật" : "tắt")); };
+$("l1r").oninput = e => { S.l1.lv = +e.target.value; render(); };
+$("l1r").onchange = () => send("light_main", S.l1, "Đèn trần " + S.l1.lv + "%");
+$("l2").onchange = e => { S.l2.on = e.target.checked; render(); send("light_desk", S.l2, "Đèn bàn " + (S.l2.on ? "bật" : "tắt")); };
+$("fan").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.fan = +b.dataset.f; render(); send("fan", S.fan, S.fan ? "Quạt mức " + S.fan : "Quạt tắt");
+};
+
+let timer;
+function moveCurtain(to) {
+  clearInterval(timer);
+  if (S.cur === to) return;
+  send("curtain", to, "Rèm " + (to > S.cur ? "mở" : "đóng") + " tới " + to + "%");
+  timer = setInterval(() => {
+    S.cur += Math.sign(to - S.cur) * 2;
+    if (Math.abs(to - S.cur) < 2) { S.cur = to; clearInterval(timer); }
+    render();
+  }, 60);
+}
+$("cur").oninput = e => { clearInterval(timer); S.cur = +e.target.value; render(); };
+$("cur").onchange = e => send("curtain", S.cur, "Rèm " + S.cur + "%");
+$("curBtns").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.c === "stop") { clearInterval(timer); send("curtain", "stop", "Rèm dừng"); }
+  else moveCurtain(+b.dataset.c);
+};
+
+/* Giữ nút ~0,8 giây để mở cửa */
+let holdStart = 0, holdRaf = 0;
+const door = $("door");
+function holdTick() {
+  const p = Math.min((performance.now() - holdStart) / 800, 1);
+  door.style.setProperty("--hold", p);
+  if (p >= 1) { endHold(); unlock(); } else holdRaf = requestAnimationFrame(holdTick);
+}
+function startHold(e) { if (!S.locked) return; e.preventDefault(); holdStart = performance.now(); door.classList.add("holding"); holdRaf = requestAnimationFrame(holdTick); }
+function endHold() { cancelAnimationFrame(holdRaf); door.classList.remove("holding"); door.style.setProperty("--hold", 0); }
+door.addEventListener("pointerdown", startHold);
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => door.addEventListener(ev, endHold));
+door.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && S.locked) { e.preventDefault(); unlock(); } });
+function unlock() {
+  S.locked = false; door.classList.add("open"); door.firstChild.textContent = "Cửa đang mở"; render();
+  send("door", "unlock", "Đã mở cửa chính");
+  setTimeout(() => { S.locked = true; door.classList.remove("open"); door.firstChild.textContent = "Giữ để mở cửa"; render(); send("door", "lock", "Cửa tự khóa"); }, 5000);
+}
+
+$("off").onclick = () => { S.l1.on = false; S.l2.on = false; S.fan = 0; render(); send("all", "off", "Đã tắt đèn và quạt"); };
+
+/* ===== Nhiệt độ, độ ẩm =====
+   Đang giả lập. Khi có cảm biến thật, gọi showClimate(t, h) mỗi lần nhận dữ liệu. */
+function showClimate(t, h) {
+  $("temp").textContent = t.toFixed(1).replace(".", ",");
+  const feel = t >= 32 ? "Nóng, nên bật quạt" : t < 24 ? "Mát" : "Dễ chịu";
+  $("meta").textContent = feel + " · độ ẩm " + Math.round(h) + "%";
+}
+setInterval(() => { S.t += (Math.random() - .5) * .6; S.h += (Math.random() - .5) * 2; showClimate(S.t, S.h); }, 5000);
+
+render(); showClimate(S.t, S.h);
+</script>
+</body>
+</html>

@@ -150,7 +150,7 @@ socket.on("sensor-update", data => {
 
 socket.on("alert-update", data => {
   updateAlert(data.topic, data.payload);
-
+});
 socket.on("mqtt-status", data => {
     console.log("[MQTT STATUS]", data.status);
 });
@@ -224,7 +224,7 @@ socket.on("device-state", data => {
     console.log("[DEVICE STATE]", data.device, data.payload);
 });
 
-});
+
 
 /* ===== Gửi lệnh tới thiết bị =====
    Hiện chỉ ghi log. Khi có ESP32 thay bằng:

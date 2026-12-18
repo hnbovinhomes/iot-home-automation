@@ -57,33 +57,6 @@
   .rocker input:active + i::after { width: 32px; }
   .rocker input:checked:active + i::after { transform: translateX(20px); }
 
-  /* Thanh trượt */
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin-top: 2px; }
-  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--ink) var(--p, 0%), var(--line) var(--p, 0%)); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-  input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
-  input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--ink); }
-  input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-  input[type=range]:disabled { opacity: .4; }
-  input[type=range]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
-
-  /* Nút chọn nhiều mức: bo góc đồng tâm (ngoài 16, trong 12) */
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--plate); border-radius: 16px; margin-top: 8px; }
-  .seg button { border: 0; background: transparent; border-radius: 12px; min-height: 44px; font-size: 15px; font-weight: 500; color: var(--mute); cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out, transform .1s; }
-  .seg button:active { transform: scale(.96); }
-  .seg button[aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.14); font-weight: 600; }
-  .seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-
-  /* Cửa: giữ nút để mở, tránh bấm nhầm */
-  .door { position: relative; overflow: hidden; width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .1s; }
-  .door:active { transform: scale(.98); }
-  .door::before { content: ""; position: absolute; inset: 0; background: var(--lamp); transform: scaleX(var(--hold, 0)); transform-origin: left; }
-  .door span { position: relative; mix-blend-mode: normal; color: #fff; }
-  .door.holding span { color: var(--lamp-ink); }
-  .door:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .door.open { background: var(--lamp); color: var(--lamp-ink); }
-  .door.open span { color: var(--lamp-ink); }
-
   .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 4px 0; font-size: 13px; color: var(--mute); }
   .foot button { border: 0; background: none; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   [aria-live] { min-height: 1.2em; }
@@ -105,26 +78,18 @@
     <div class="item">
       <div class="head"><div><b>Đèn trần</b><span class="num" id="l1s"></span></div>
         <label class="rocker"><input type="checkbox" id="l1" aria-label="Đèn trần"><i></i></label></div>
-      <input type="range" id="l1r" min="10" max="100" aria-label="Độ sáng đèn trần">
     </div>
     <div class="item">
-      <div class="head"><div><b>Đèn bàn</b><span class="num" id="l2s"></span></div>
-        <label class="rocker"><input type="checkbox" id="l2" aria-label="Đèn bàn"><i></i></label></div>
+      <div class="head"><div><b>Quạt</b><span id="fanS"></span></div>
+        <label class="rocker"><input type="checkbox" id="fan" aria-label="Quạt"><i></i></label></div>
     </div>
     <div class="item">
-      <div class="head"><div><b>Quạt</b><span id="fanS"></span></div></div>
-      <div class="seg" id="fan" role="group" aria-label="Tốc độ quạt"></div>
+      <div class="head"><div><b>Rèm cửa</b><span id="curtainS">Đang đóng</span></div>
+        <label class="rocker"><input type="checkbox" id="curtain" aria-label="Rèm cửa"><i></i></label></div>
     </div>
     <div class="item">
-      <div class="head"><div><b>Rèm cửa</b><span class="num" id="curS"></span></div></div>
-      <input type="range" id="cur" min="0" max="100" aria-label="Độ mở rèm">
-      <div class="seg" id="curBtns" role="group" aria-label="Rèm">
-        <button data-c="0">Đóng</button><button data-c="stop">Dừng</button><button data-c="100">Mở</button>
-      </div>
-    </div>
-    <div class="item">
-      <div class="head"><div><b>Cửa chính</b><span id="doorS">Đã khóa</span></div></div>
-      <button class="door" id="door"><span>Giữ để mở cửa</span></button>
+      <div class="head"><div><b>Cửa chính</b><span id="doorS">Đã đóng</span></div>
+        <label class="rocker"><input type="checkbox" id="door" aria-label="Cửa chính"><i></i></label></div>
     </div>
   </section>
 
@@ -133,7 +98,7 @@
 
 <script>
 /* ===== Trạng thái ===== */
-const S = { l1:{on:true,lv:80}, l2:{on:false}, fan:0, cur:0, locked:true, t:29.5, h:68 };
+const S = { l1:{on:true}, fan:false, curtain:0, locked:true, t:29.5, h:68 };
 const $ = id => document.getElementById(id);
 const socket = io("http://localhost:3000");
 
@@ -159,7 +124,6 @@ socket.on("mqtt-status", data => {
 socket.on("device-status", data => {
     const status = $("deviceStatus");
     if (!status) return;
-
     status.textContent = "ESP32 · " + data.status;
 });
 
@@ -171,33 +135,19 @@ socket.on("device-state", data => {
             S.l1.on = value === "ON";
             break;
 
-        case "light_brightness": {
-            const brightness = Number(value);
-
-            if (Number.isFinite(brightness)) {
-                S.l1.lv = Math.max(10, Math.min(100, brightness));
-            }
+        case "fan":
+            // Fan is now a simple ON/OFF control.
+            S.fan = value === "ON" || value === "1";
             break;
-        }
-
-        case "light_desk":
-            S.l2.on = value === "ON";
-            break;
-
-        case "fan": {
-            const speed = Number(value);
-
-            if (Number.isInteger(speed) && speed >= 0 && speed <= 3) {
-                S.fan = speed;
-            }
-            break;
-        }
 
         case "curtain": {
             const position = Number(value);
-
-            if (Number.isFinite(position) && position >= 0 && position <= 100) {
-                S.cur = position;
+            if (Number.isFinite(position)) {
+                S.curtain = Math.max(0, Math.min(100, position));
+            } else if (value === "OPEN") {
+                S.curtain = 100;
+            } else if (value === "CLOSE") {
+                S.curtain = 0;
             }
             break;
         }
@@ -205,21 +155,17 @@ socket.on("device-state", data => {
         case "door":
             if (value === "OPEN") {
                 S.locked = false;
-                door.classList.add("open");
-                door.firstChild.textContent = "Cửa đang mở";
+                $("doorS").textContent = "Đang mở";
             } else if (value === "CLOSE") {
                 S.locked = true;
-                door.classList.remove("open");
-                door.firstChild.textContent = "Giữ để mở cửa";
+                $("doorS").textContent = "Đã đóng";
             }
             break;
     }
 
     render();
-
     console.log("[DEVICE STATE]", data.device, data.payload);
 });
-
 
 
 /* ===== Gửi lệnh tới thiết bị =====
@@ -230,47 +176,35 @@ socket.on("device-state", data => {
 
 function buildCommand(device, value) {
   switch (device) {
-case "light_main":
-  return {
-    topic: "home/light/state",
-    message: value.on ? "ON" : "OFF"
-  };
+    case "light_main":
+      return {
+        topic: "home/light/state",
+        message: value.on ? "ON" : "OFF"
+      };
 
-case "light_brightness":
-  return {
-    topic: "home/light/brightness/state",
-    message: String(value)
-  };
-
-case "light_desk":
-  return {
-    topic: "home/desk_light/state",
-    message: value.on ? "ON" : "OFF"
-  };
     case "fan":
       return {
         topic: "home/fan/state",
-        message: String(value)
+        // Preserve the existing numeric ESP32 protocol: 1 = ON, 0 = OFF.
+        message: value ? "1" : "0"
       };
 
     case "curtain":
       return {
         topic: "home/curtain/state",
-        message: String(value).toUpperCase() === "STOP"
-          ? "STOP"
-          : String(Number(value))
+        // 0 = fully closed, 100 = fully open.
+        message: String(Math.max(0, Math.min(100, Number(value))))
       };
 
     case "door": {
       const action = String(value).toUpperCase();
-
       return {
         topic: "home/door/state",
         message: action === "UNLOCK" ? "OPEN"
               : action === "LOCK" ? "CLOSE"
               : action
       };
-}
+    }
 
     default:
       console.error("Unknown device:", device);
@@ -323,142 +257,60 @@ async function send(device, value, msg) {
 
 
 /* ===== Hiển thị ===== */
-function fill(el, v, max) { el.style.setProperty("--p", ((v - el.min) / (max - el.min) * 100) + "%"); }
 function render() {
-  $("l1").checked = S.l1.on; $("l1r").value = S.l1.lv; $("l1r").disabled = !S.l1.on;
-  fill($("l1r"), S.l1.lv, 100);
-  $("l1s").textContent = S.l1.on ? "Sáng " + S.l1.lv + "%" : "Tắt";
-  $("l2").checked = S.l2.on; $("l2s").textContent = S.l2.on ? "Đang bật" : "Tắt";
-  $("fanS").textContent = S.fan ? "Mức " + S.fan : "Tắt";
-  $("fan").innerHTML = [0,1,2,3].map(n => `<button data-f="${n}" aria-pressed="${S.fan===n}">${n ? n : "Tắt"}</button>`).join("");
-  $("cur").value = S.cur; fill($("cur"), S.cur, 100);
-  $("curS").textContent = S.cur === 0 ? "Đóng" : S.cur === 100 ? "Mở hết" : "Mở " + S.cur + "%";
-  $("doorS").textContent = S.locked ? "Đã khóa" : "Đang mở, tự khóa sau 5 giây";
+  $("l1").checked = S.l1.on;
+  $("l1s").textContent = S.l1.on ? "Đang bật" : "Tắt";
+  $("fan").checked = S.fan;
+  $("fanS").textContent = S.fan ? "Đang bật" : "Tắt";
+  $("curtain").checked = S.curtain >= 50;
+  $("curtainS").textContent = S.curtain >= 95 ? "Đang mở" : S.curtain <= 5 ? "Đang đóng" : "Đang mở một phần (" + Math.round(S.curtain) + "%)";
+  $("door").checked = !S.locked;
+  $("doorS").textContent = S.locked ? "Đã đóng" : "Đang mở";
 }
 
 /* ===== Sự kiện ===== */
-// Main ceiling light
 $("l1").onchange = e => {
   S.l1.on = e.target.checked;
   render();
-  send("light_main", S.l1,
-    "Đèn trần " + (S.l1.on ? "bật" : "tắt"));
+  send("light_main", S.l1, "Đèn trần " + (S.l1.on ? "bật" : "tắt"));
 };
 
-// Main ceiling light brightness
-$("l1r").oninput = e => {
-  S.l1.lv = Number(e.target.value);
+$("fan").onchange = e => {
+  S.fan = e.target.checked;
   render();
+  send("fan", S.fan, "Quạt " + (S.fan ? "bật" : "tắt"));
 };
 
-$("l1r").onchange = () => {
-  send("light_brightness", S.l1.lv,
-    "Độ sáng đèn trần " + S.l1.lv + "%");
-};
-
-// Independent desk light
-$("l2").onchange = e => {
-  S.l2.on = e.target.checked;
+// Curtain toggle: ON = open, OFF = close.
+$("curtain").onchange = e => {
+  S.curtain = e.target.checked ? 100 : 0;
   render();
-  send("light_desk", S.l2,
-    "Đèn bàn " + (S.l2.on ? "bật" : "tắt"));
-};
-$("fan").onclick = e => {
-  const b = e.target.closest("button"); if (!b) return;
-  S.fan = +b.dataset.f; render(); send("fan", S.fan, S.fan ? "Quạt mức " + S.fan : "Quạt tắt");
+  send("curtain", S.curtain, "Rèm " + (S.curtain ? "đang mở" : "đang đóng"));
 };
 
-let timer;
-
-function moveCurtain(to) {
-    if (S.cur === to) return;
-
-    send(
-        "curtain",
-        to,
-        "Gửi lệnh rèm tới " + to + "%"
-    );
-}
-
-$("cur").oninput = e => {
-    S.cur = Number(e.target.value);
-    render();
-};
-
-$("cur").onchange = () => {
-    send(
-        "curtain",
-        S.cur,
-        "Gửi lệnh rèm tới " + S.cur + "%"
-    );
-};
-
-$("curBtns").onclick = e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-
-    if (b.dataset.c === "stop") {
-        send("curtain", "STOP", "Đã gửi lệnh dừng rèm");
-    } else {
-        moveCurtain(Number(b.dataset.c));
-    }
-};
-
-
-
-
-/* Giữ nút ~0,8 giây để mở cửa */
-let holdStart = 0, holdRaf = 0;
-const door = $("door");
-function holdTick() {
-  const p = Math.min((performance.now() - holdStart) / 800, 1);
-  door.style.setProperty("--hold", p);
-  if (p >= 1) { endHold(); unlock(); } else holdRaf = requestAnimationFrame(holdTick);
-}
-function startHold(e) { if (!S.locked) return; e.preventDefault(); holdStart = performance.now(); door.classList.add("holding"); holdRaf = requestAnimationFrame(holdTick); }
-function endHold() { cancelAnimationFrame(holdRaf); door.classList.remove("holding"); door.style.setProperty("--hold", 0); }
-door.addEventListener("pointerdown", startHold);
-["pointerup", "pointerleave", "pointercancel"].forEach(ev => door.addEventListener(ev, endHold));
-door.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && S.locked) { e.preventDefault(); unlock(); } });
-function unlock() {
-  if (!S.locked) return;
-
-  S.locked = false;
-  door.classList.add("open");
-  door.firstChild.textContent = "Cửa đang mở";
-
+// Door toggle: ON = open, OFF = close. No automatic close timer.
+$("door").onchange = e => {
+  S.locked = !e.target.checked;
   render();
+  send("door", S.locked ? "CLOSE" : "OPEN", "Cửa " + (S.locked ? "đang đóng" : "đang mở"));
+};
 
-  send("door", "OPEN", "Đã mở cửa chính");
-
-  setTimeout(() => {
-    S.locked = true;
-    door.classList.remove("open");
-    door.firstChild.textContent = "Giữ để mở cửa";
-
-    render();
-
-    send("door", "CLOSE", "Cửa tự khóa");
-  }, 5000);
-}
-
-
+// Tắt hết will also close the door; there is no automatic 5-second timer.
 $("off").onclick = async () => {
-  // Update local states
   S.l1.on = false;
-  S.l2.on = false;
-  S.fan = 0;
-
+  S.fan = false;
+  S.curtain = 0;
+  S.locked = true;
   render();
 
-  // Send independent OFF commands
   await Promise.all([
     send("light_main", { on: false }, "Đèn trần đã tắt"),
-    send("light_desk", { on: false }, "Đèn bàn đã tắt"),
-    send("fan", 0, "Quạt đã tắt")
+    send("fan", false, "Quạt đã tắt"),
+    send("curtain", 0, "Đã gửi lệnh đóng rèm"),
+    send("door", "CLOSE", "Đã gửi lệnh đóng cửa")
   ]);
 
-  $("last").textContent = "Đã tắt tất cả đèn và quạt";
+  $("last").textContent = "Đã gửi lệnh tắt đèn, quạt và đóng rèm, cửa";
 };
 
 

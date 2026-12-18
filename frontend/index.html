@@ -94,6 +94,7 @@
 <main>
   <section class="top" aria-label="Nhiệt độ phòng">
     <div class="room">Phòng khách</div>
+    <p class="meta" id="deviceStatus">ESP32 · Đang kết nối...</p>
     <div class="temp num"><span id="temp">--</span><sup>°C</sup></div>
     <p class="meta num" id="meta">Đang đọc cảm biến</p>
   </section>
@@ -157,14 +158,9 @@ socket.on("mqtt-status", data => {
 
 socket.on("device-status", data => {
     const status = $("deviceStatus");
+    if (!status) return;
 
-    if (data.status === "online") {
-        status.textContent = "ESP32 · Online";
-    } else if (data.status === "offline") {
-        status.textContent = "ESP32 · Offline";
-    } else {
-        status.textContent = "ESP32 · " + data.status;
-    }
+    status.textContent = "ESP32 · " + data.status;
 });
 
 socket.on("device-state", data => {
@@ -236,30 +232,30 @@ function buildCommand(device, value) {
   switch (device) {
 case "light_main":
   return {
-    topic: "home/light/set",
+    topic: "home/light/state",
     message: value.on ? "ON" : "OFF"
   };
 
 case "light_brightness":
   return {
-    topic: "home/light/brightness/set",
+    topic: "home/light/brightness/state",
     message: String(value)
   };
 
 case "light_desk":
   return {
-    topic: "home/desk_light/set",
+    topic: "home/desk_light/state",
     message: value.on ? "ON" : "OFF"
   };
     case "fan":
       return {
-        topic: "home/fan/set",
+        topic: "home/fan/state",
         message: String(value)
       };
 
     case "curtain":
       return {
-        topic: "home/curtain/set",
+        topic: "home/curtain/state",
         message: String(value).toUpperCase() === "STOP"
           ? "STOP"
           : String(Number(value))
@@ -269,7 +265,7 @@ case "light_desk":
       const action = String(value).toUpperCase();
 
       return {
-        topic: "home/door/set",
+        topic: "home/door/state",
         message: action === "UNLOCK" ? "OPEN"
               : action === "LOCK" ? "CLOSE"
               : action
@@ -408,29 +404,7 @@ $("curBtns").onclick = e => {
     }
 };
 
-$("cur").oninput = e => { clearInterval(timer); S.cur = +e.target.value; render(); };
-$("cur").onchange = e => send("curtain", S.cur, "Rèm " + S.cur + "%");
 
-$("curBtns").onclick = e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-
-  if (b.dataset.c === "stop") {
-    clearInterval(timer);
-
-    // Keep the current curtain position
-    const stoppedPosition = S.cur;
-
-    render();
-
-    // Send stop command to ESP32
-    send("curtain", "STOP", 
-      "Rèm dừng tại " + stoppedPosition + "%"
-    );
-  } else {
-    moveCurtain(+b.dataset.c);
-  }
-};
 
 
 /* Giữ nút ~0,8 giây để mở cửa */

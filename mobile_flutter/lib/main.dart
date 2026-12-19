@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
+import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/api_service.dart';
+import 'services/auth_session.dart';
 import 'state/smart_home_controller.dart';
 
 Future<void> main() async {
@@ -39,8 +42,39 @@ class SmartHomeApp extends StatelessWidget {
             ),
           );
         },
-        home: const HomeShell(),
+        home: const _AuthGate(),
       ),
+    );
+  }
+}
+
+class _AuthGate extends StatefulWidget {
+  const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  final ApiService _apiService = ApiService();
+  AuthSession? _session;
+  bool _bypassedForDev = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_session != null || _bypassedForDev) {
+      return const HomeShell();
+    }
+
+    return AuthScreen(
+      apiService: _apiService,
+      onAuthenticated: (session) {
+        setState(() => _session = session);
+      },
+      onSkipForDev: () {
+        _apiService.setBearerToken(null);
+        setState(() => _bypassedForDev = true);
+      },
     );
   }
 }

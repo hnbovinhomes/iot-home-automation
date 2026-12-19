@@ -22,7 +22,7 @@ class ControlsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          locked ? 'Đang khóa theo chế độ AUTO' : 'Điều chỉnh mức quạt, cửa và rèm',
+          locked ? 'Đang khóa theo chế độ AUTO' : 'Điều khiển quạt',
           style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
         ),
         const SizedBox(height: 16),
@@ -36,62 +36,12 @@ class ControlsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Fan Speed', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  Text(
-                    'Level ${s.fanLevel}',
-                    style: const TextStyle(
-                      color: AppTheme.textMuted,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: List.generate(4, (level) {
-                  final selected = s.fanLevel == level;
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: level < 3 ? 8 : 0),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          elevation: 0,
-                          backgroundColor: selected ? AppTheme.surfaceActive : AppTheme.bg,
-                          foregroundColor: selected ? Colors.white : AppTheme.textPrimary,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: locked ? null : () => ctrl.setFanLevel(level),
-                        child: Text(level == 0 ? 'Off' : '$level'),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              const Divider(height: 28, color: AppTheme.border),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Curtain Position', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  Text(
-                    '${s.curtainPct}%',
-                    style: const TextStyle(
-                      color: AppTheme.textMuted,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                activeColor: AppTheme.surfaceActive,
-                inactiveColor: AppTheme.border,
-                value: s.curtainPct.toDouble(),
-                min: 0,
-                max: 100,
-                divisions: 10,
-                onChanged: locked ? null : (v) => ctrl.setCurtainPct(v.round()),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Fan'),
+                subtitle: Text(s.fanLevel > 0 ? 'Đang bật' : 'Đang tắt'),
+                value: s.fanLevel > 0,
+                onChanged: locked ? null : (value) => ctrl.setFanLevel(value ? 1 : 0),
               ),
             ],
           ),

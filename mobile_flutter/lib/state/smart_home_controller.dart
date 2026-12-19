@@ -19,7 +19,7 @@ class SmartHomeController extends ChangeNotifier {
 
   SmartHomeSnapshot snapshot = SmartHomeSnapshot.initial();
   NetworkStatus networkStatus = NetworkStatus.disconnected;
-  bool demoFallbackMode = true; // Bật true để test UI khi chưa có Backend
+  String esp32Status = 'unknown';
   bool isLoading = false;
   String? lastError;
 
@@ -43,11 +43,22 @@ class SmartHomeController extends ChangeNotifier {
         notifyListeners();
       },
       onSnapshot: (payload) {
-        final merged = _mergePayload(snapshot, payload);
-        snapshot = merged;
-        _recordHistory(merged);
-        notifyListeners();
-      },
+  final connection = payload['connection'];
+
+final status = (
+  connection is Map
+      ? connection['esp32']
+      : payload['status']
+)?.toString().toLowerCase();
+
+if (status == 'online' || status == 'offline') {
+  esp32Status = status!;
+}
+  final merged = _mergePayload(snapshot, payload);
+  snapshot = merged;
+  _recordHistory(merged);
+  notifyListeners();
+},
     );
   }
 
@@ -62,9 +73,7 @@ class SmartHomeController extends ChangeNotifier {
       _recordHistory(snapshot);
       networkStatus = NetworkStatus.connected;
     } catch (e) {
-      if (!demoFallbackMode) {
-        lastError = 'Không thể tải trạng thái: $e';
-      }
+      lastError = 'Không thể tải trạng thái: $e';
       if (networkStatus != NetworkStatus.connected) {
         networkStatus = NetworkStatus.disconnected;
       }
@@ -92,6 +101,14 @@ class SmartHomeController extends ChangeNotifier {
     );
   }
 
+  Future<void> setBuzzer(bool on) async {
+    await _runOptimistic(
+      optimistic: snapshot.copyWith(buzzerOn: on, updatedAt: DateTime.now()),
+      command: ControlCommand(device: 'buzzer', value: on),
+      errorLabel: 'còi báo',
+    );
+  }
+
   Future<void> setDoorOpen(bool open) async {
     await _runOptimistic(
       optimistic: snapshot.copyWith(doorOpen: open, updatedAt: DateTime.now()),
@@ -100,15 +117,6 @@ class SmartHomeController extends ChangeNotifier {
     );
   }
 
-  Future<void> setCurtainPct(int pct) async {
-    final clamped = pct.clamp(0, 100);
-    await _runOptimistic(
-      optimistic:
-          snapshot.copyWith(curtainPct: clamped, updatedAt: DateTime.now()),
-      command: ControlCommand(device: 'curtain', value: clamped),
-      errorLabel: 'rèm',
-    );
-  }
 
   Future<void> setMode(ControlMode mode) async {
     final previous = snapshot;
@@ -119,17 +127,10 @@ class SmartHomeController extends ChangeNotifier {
     try {
       await _apiService.setMode(mode);
     } catch (e) {
-      if (!demoFallbackMode) {
-        snapshot = previous;
-        lastError = 'Đổi chế độ thất bại: $e';
-      }
+      snapshot = previous;
+      lastError = 'Đổi chế độ thất bại: $e';
       notifyListeners();
     }
-  }
-
-  void toggleDemoFallback(bool enabled) {
-    demoFallbackMode = enabled;
-    notifyListeners();
   }
 
   Future<void> _runOptimistic({
@@ -145,10 +146,8 @@ class SmartHomeController extends ChangeNotifier {
     try {
       await _apiService.sendControl(command);
     } catch (e) {
-      if (!demoFallbackMode) {
-        snapshot = previous;
-        lastError = 'Lỗi điều khiển $errorLabel: $e';
-      }
+      snapshot = previous;
+      lastError = 'Lỗi điều khiển $errorLabel: $e';
       notifyListeners();
     }
   }
@@ -157,41 +156,21 @@ class SmartHomeController extends ChangeNotifier {
     SmartHomeSnapshot current,
     Map<String, dynamic> payload,
   ) {
-    final sensors = (payload['sensors'] as Map<String, dynamic>?) ?? payload;
-    final devices = (payload['devices'] as Map<String, dynamic>?) ?? payload;
-
-    ControlMode nextMode = current.mode;
-    if (payload['mode'] != null) {
-      nextMode = payload['mode'].toString().toUpperCase() == 'AUTO'
-          ? ControlMode.auto
-          : ControlMode.manual;
-    }
-
-    return current.copyWith(
-      mode: nextMode,
-      temperatureC: sensors['temperature'] != null
-          ? (sensors['temperature'] as num).toDouble()
-          : current.temperatureC,
-      humidityPct: sensors['humidity'] != null
-          ? (sensors['humidity'] as num).toDouble()
-          : current.humidityPct,
-      lightOn: devices['light'] != null
-          ? (devices['light'] == true || devices['light'] == 1)
-          : current.lightOn,
-      fanLevel: devices['fan'] != null
-          ? ((devices['fan'] as num).toInt()).clamp(0, 3)
-          : current.fanLevel,
-      doorOpen: devices['door'] != null
-          ? (devices['door'] == true ||
-              devices['door'] == 'OPEN' ||
-              devices['door'] == 1)
-          : current.doorOpen,
-      curtainPct: devices['curtain'] != null
-          ? ((devices['curtain'] as num).toInt()).clamp(0, 100)
-          : current.curtainPct,
-      updatedAt: DateTime.tryParse(payload['updatedAt']?.toString() ?? '') ??
-          DateTime.now(),
-    );
+    final merged = <String, dynamic>{
+      'mode': payload['mode'] ?? (current.mode == ControlMode.auto ? 'AUTO' : 'MANUAL'),
+      'sensors': {
+        'temperature': payload['sensors']?['temperature'] ?? current.temperatureC,
+        'humidity': payload['sensors']?['humidity'] ?? current.humidityPct,
+      },
+      'devices': {
+        'light': payload['devices']?['light'] ?? current.lightOn,
+        'fan': payload['devices']?['fan'] ?? current.fanLevel,
+        'door': payload['devices']?['door'] ?? (current.doorOpen ? 'OPEN' : 'CLOSE'),
+        'buzzer': payload['devices']?['buzzer'] ?? current.buzzerOn,
+      },
+      'updatedAt': payload['updatedAt'] ?? DateTime.now().toIso8601String(),
+    };
+    return SmartHomeSnapshot.fromJson(merged);
   }
 
   void _recordHistory(SmartHomeSnapshot s) {
@@ -216,6 +195,7 @@ class SmartHomeController extends ChangeNotifier {
   @override
   void dispose() {
     _socketService.dispose();
+    _apiService.dispose();
     super.dispose();
   }
 }

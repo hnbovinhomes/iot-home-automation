@@ -25,6 +25,7 @@ class SocketService {
       ..onDisconnect((_) => onStatusChange(false))
       ..onConnectError((_) => onStatusChange(false))
       ..on('state:sync', (data) => _handleMap(data, onSnapshot))
+      ..on('device-status', (data) => _handleMap(data, onSnapshot))
       ..on('device:update', (data) => _handleMap(data, onSnapshot))
       ..on('sensor:update', (data) => _handleMap(data, onSnapshot))
       ..on('mode:update', (data) => _handleMap(data, onSnapshot));

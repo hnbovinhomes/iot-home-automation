@@ -48,7 +48,6 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             ConnectionBanner(
               status: ctrl.networkStatus,
-              demoFallback: ctrl.demoFallbackMode,
               onRetry: ctrl.refreshState,
             ),
             Expanded(child: screens[_index]),

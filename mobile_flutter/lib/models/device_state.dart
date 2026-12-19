@@ -5,9 +5,9 @@ class SmartHomeSnapshot {
   final double? temperatureC;
   final double? humidityPct;
   final bool lightOn;
-  final int fanLevel; // 0..3
+  final int fanLevel;
   final bool doorOpen;
-  final int curtainPct; // 0..100
+  final bool buzzerOn;
   final DateTime? updatedAt;
 
   const SmartHomeSnapshot({
@@ -17,19 +17,18 @@ class SmartHomeSnapshot {
     required this.lightOn,
     required this.fanLevel,
     required this.doorOpen,
-    required this.curtainPct,
+    required this.buzzerOn,
     this.updatedAt,
   });
 
   factory SmartHomeSnapshot.initial() => const SmartHomeSnapshot(
         mode: ControlMode.manual,
-        temperatureC: 28.5,
-        humidityPct: 64.0,
+        temperatureC: null,
+        humidityPct: null,
         lightOn: false,
         fanLevel: 0,
         doorOpen: false,
-        curtainPct: 0,
-        updatedAt: null,
+        buzzerOn: false,
       );
 
   SmartHomeSnapshot copyWith({
@@ -39,36 +38,41 @@ class SmartHomeSnapshot {
     bool? lightOn,
     int? fanLevel,
     bool? doorOpen,
-    int? curtainPct,
+    bool? buzzerOn,
     DateTime? updatedAt,
-  }) {
-    return SmartHomeSnapshot(
-      mode: mode ?? this.mode,
-      temperatureC: temperatureC ?? this.temperatureC,
-      humidityPct: humidityPct ?? this.humidityPct,
-      lightOn: lightOn ?? this.lightOn,
-      fanLevel: fanLevel ?? this.fanLevel,
-      doorOpen: doorOpen ?? this.doorOpen,
-      curtainPct: curtainPct ?? this.curtainPct,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
+  }) => SmartHomeSnapshot(
+        mode: mode ?? this.mode,
+        temperatureC: temperatureC ?? this.temperatureC,
+        humidityPct: humidityPct ?? this.humidityPct,
+        lightOn: lightOn ?? this.lightOn,
+        fanLevel: fanLevel ?? this.fanLevel,
+        doorOpen: doorOpen ?? this.doorOpen,
+        buzzerOn: buzzerOn ?? this.buzzerOn,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+
+  static bool _isOn(dynamic value) =>
+      value == true || value == 1 ||
+      ['ON', 'OPEN', 'TRUE', '1'].contains(value?.toString().toUpperCase());
+
+  static int _fan(dynamic value) {
+    if (_isOn(value)) return 1;
+    return ((int.tryParse(value?.toString() ?? '') ?? 0).clamp(0, 3));
   }
 
-  factory SmartHomeSnapshot.fromJson(Map<String, dynamic> json) {
-    final sensors = (json['sensors'] as Map<String, dynamic>?) ?? json;
-    final devices = (json['devices'] as Map<String, dynamic>?) ?? json;
-    final modeStr = (json['mode'] ?? 'MANUAL').toString().toUpperCase();
 
+  factory SmartHomeSnapshot.fromJson(Map<String, dynamic> json) {
+    final sensors = (json['sensors'] as Map?)?.cast<String, dynamic>() ?? json;
+    final devices = (json['devices'] as Map?)?.cast<String, dynamic>() ?? json;
+    final modeStr = (json['mode'] ?? 'MANUAL').toString().toUpperCase();
     return SmartHomeSnapshot(
       mode: modeStr == 'AUTO' ? ControlMode.auto : ControlMode.manual,
       temperatureC: (sensors['temperature'] as num?)?.toDouble(),
       humidityPct: (sensors['humidity'] as num?)?.toDouble(),
-      lightOn: devices['light'] == true || devices['light'] == 1,
-      fanLevel: ((devices['fan'] as num?)?.toInt() ?? 0).clamp(0, 3),
-      doorOpen: devices['door'] == true ||
-          devices['door'] == 'OPEN' ||
-          devices['door'] == 1,
-      curtainPct: ((devices['curtain'] as num?)?.toInt() ?? 0).clamp(0, 100),
+      lightOn: _isOn(devices['light']),
+      fanLevel: _fan(devices['fan']),
+      doorOpen: _isOn(devices['door']),
+      buzzerOn: _isOn(devices['buzzer']),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
     );
   }

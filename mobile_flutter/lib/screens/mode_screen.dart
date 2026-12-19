@@ -25,7 +25,7 @@ class ModeScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Text(
                   'AUTO: Hệ thống tự phản hồi theo cảm biến.\n'
-                  'MANUAL: Điều khiển trực tiếp đèn, quạt, cửa, rèm từ iPhone.',
+                  'MANUAL: Điều khiển trực tiếp đèn, quạt, cửa, rèm từ ứng dụng Android.',
                   style: TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 16),
@@ -43,15 +43,7 @@ class ModeScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: SwitchListTile(
-            title: const Text('Giữ UI khi mất kết nối (Demo fallback)'),
-            subtitle: const Text('Tắt khi test rollback lỗi thực tế từ Backend'),
-            value: ctrl.demoFallbackMode,
-            onChanged: ctrl.toggleDemoFallback,
-          ),
-        ),
+
       ],
     );
   }

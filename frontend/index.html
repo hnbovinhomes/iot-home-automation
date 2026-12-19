@@ -6,7 +6,14 @@
 <meta name="theme-color" content="#dde1e4">
 <title>Phòng khách</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="http://localhost:3000/socket.io/socket.io.js"></script>
+<script>
+  window.SMART_HOME_BACKEND =
+    new URLSearchParams(window.location.search).get("backend") ||
+    (window.location.hostname && window.location.hostname !== "localhost"
+      ? `http://${window.location.hostname}:3000`
+      : "http://localhost:3000");
+  document.write('<script src="' + window.SMART_HOME_BACKEND + '/socket.io/socket.io.js><' + '/script>');
+</script>
 <style>
   :root {
     --plate: #dde1e4;     /* mặt nền, như mặt công tắc tường */
@@ -71,8 +78,6 @@
     <div class="temp num"><span id="temp">--</span><sup>°C</sup></div>
     <p class="meta num" id="meta">Đang đọc cảm biến</p>
   </section>
-  <section id="alerts" aria-live="assertive">
-</section>
 
   <section class="group" aria-label="Điều khiển">
     <div class="item">
@@ -84,12 +89,12 @@
         <label class="rocker"><input type="checkbox" id="fan" aria-label="Quạt"><i></i></label></div>
     </div>
     <div class="item">
-      <div class="head"><div><b>Rèm cửa</b><span id="curtainS">Đang đóng</span></div>
-        <label class="rocker"><input type="checkbox" id="curtain" aria-label="Rèm cửa"><i></i></label></div>
-    </div>
-    <div class="item">
       <div class="head"><div><b>Cửa chính</b><span id="doorS">Đã đóng</span></div>
         <label class="rocker"><input type="checkbox" id="door" aria-label="Cửa chính"><i></i></label></div>
+    </div>
+    <div class="item">
+      <div class="head"><div><b>Còi báo</b><span id="buzzerS">Đang tắt</span></div>
+        <label class="rocker"><input type="checkbox" id="buzzer" aria-label="Còi báo"><i></i></label></div>
     </div>
   </section>
 
@@ -98,27 +103,25 @@
 
 <script>
 /* ===== Trạng thái ===== */
-const S = { l1:{on:true}, fan:false, curtain:0, locked:true, t:29.5, h:68 };
+const BACKEND_URL = window.SMART_HOME_BACKEND || "http://localhost:3000";
+const S = { l1:{on:false}, fan:false, locked:true, buzzer:false, t:null, h:null };
 const $ = id => document.getElementById(id);
-const socket = io("http://localhost:3000");
+const socket = io(BACKEND_URL);
 
 socket.on("connect", () => {
   console.log("Connected to Smart Home backend");
+  $("deviceStatus").textContent = "Backend · Đã kết nối";
 });
-
 socket.on("disconnect", () => {
-  console.log("Disconnected from backend");
+  $("deviceStatus").textContent = "Backend · Mất kết nối";
 });
 
 socket.on("sensor-update", data => {
   updateSensor(data.topic, data.payload);
 });
 
-socket.on("alert-update", data => {
-  updateAlert(data.topic, data.payload);
-});
 socket.on("mqtt-status", data => {
-    console.log("[MQTT STATUS]", data.status);
+  $("deviceStatus").textContent = "MQTT · " + (data.status === "online" ? "Đã kết nối" : "Mất kết nối");
 });
 
 socket.on("device-status", data => {
@@ -131,8 +134,8 @@ socket.on("device-state", data => {
     const value = String(data.payload).trim().toUpperCase();
 
     switch (data.device) {
-        case "light_main":
-            S.l1.on = value === "ON";
+        case "light":
+            S.l1.on = value === "ON" || value === "1";
             break;
 
         case "fan":
@@ -140,17 +143,9 @@ socket.on("device-state", data => {
             S.fan = value === "ON" || value === "1";
             break;
 
-        case "curtain": {
-            const position = Number(value);
-            if (Number.isFinite(position)) {
-                S.curtain = Math.max(0, Math.min(100, position));
-            } else if (value === "OPEN") {
-                S.curtain = 100;
-            } else if (value === "CLOSE") {
-                S.curtain = 0;
-            }
+        case "buzzer":
+            S.buzzer = value === "ON" || value === "1";
             break;
-        }
 
         case "door":
             if (value === "OPEN") {
@@ -170,91 +165,46 @@ socket.on("device-state", data => {
 
 /* ===== Gửi lệnh tới thiết bị =====
    Hiện chỉ ghi log. Khi có ESP32 thay bằng:
-   MQTT: client.publish("home/living/" + device, JSON.stringify(value))
+   MQTT command topics are published by the backend
    HTTP: fetch("http://<IP-ESP32>/" + device, {method:"POST", body: JSON.stringify(value)}) */
 
 
-function buildCommand(device, value) {
-  switch (device) {
-    case "light_main":
-      return {
-        topic: "home/light/state",
-        message: value.on ? "ON" : "OFF"
-      };
-
-    case "fan":
-      return {
-        topic: "home/fan/state",
-        // Preserve the existing numeric ESP32 protocol: 1 = ON, 0 = OFF.
-        message: value ? "1" : "0"
-      };
-
-    case "curtain":
-      return {
-        topic: "home/curtain/state",
-        // 0 = fully closed, 100 = fully open.
-        message: String(Math.max(0, Math.min(100, Number(value))))
-      };
-
-    case "door": {
-      const action = String(value).toUpperCase();
-      return {
-        topic: "home/door/state",
-        message: action === "UNLOCK" ? "OPEN"
-              : action === "LOCK" ? "CLOSE"
-              : action
-      };
-    }
-
-    default:
-      console.error("Unknown device:", device);
-      return null;
-  }
+function deviceEndpoint(device) {
+  return BACKEND_URL + "/api/devices/" + device;
 }
 
 async function send(device, value, msg) {
-  const command = buildCommand(device, value);
-
-  if (!command) return;
-
   try {
-    const response = await fetch(
-      "http://localhost:3000/api/mqtt/publish",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(command)
-      }
-    );
-
+    const response = await fetch(deviceEndpoint(device), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value })
+    });
     const result = await response.json();
-
     if (!response.ok || result.success === false) {
-      throw new Error(result.error || "MQTT publish failed");
+      throw new Error(result.error || "Không gửi được lệnh");
     }
-
-    console.log(
-      "[SENT]",
-      command.topic,
-      command.message
-    );
-
-    if ($("last")) {
-      $("last").textContent = msg;
-    }
-
+    $("last").textContent = msg;
   } catch (error) {
     console.error("[SEND ERROR]", error);
-
-    if ($("last")) {
-      $("last").textContent = "Lỗi gửi lệnh: " + device;
-    }
+    $("last").textContent = "Lỗi gửi lệnh: " + device + " (" + error.message + ")";
   }
 }
 
-
+socket.on("state:sync", data => {
+  if (!data || !data.devices) return;
+  const d = data.devices;
+  if (d.light !== undefined) S.l1.on = d.light === true || d.light === "ON" || d.light === 1;
+  if (d.fan !== undefined) S.fan = Number(d.fan) > 0 || d.fan === true;
+  if (d.door !== undefined) S.locked = String(d.door).toUpperCase() !== "OPEN";
+  if (d.buzzer !== undefined) S.buzzer = d.buzzer === true || d.buzzer === "ON";
+  if (data.sensors) {
+    if (data.sensors.temperature != null) S.t = Number(data.sensors.temperature);
+    if (data.sensors.humidity != null) S.h = Number(data.sensors.humidity);
+  }
+  render();
+  if (S.t != null && S.h != null) showClimate(S.t, S.h);
+});
 
 /* ===== Hiển thị ===== */
 function render() {
@@ -262,17 +212,17 @@ function render() {
   $("l1s").textContent = S.l1.on ? "Đang bật" : "Tắt";
   $("fan").checked = S.fan;
   $("fanS").textContent = S.fan ? "Đang bật" : "Tắt";
-  $("curtain").checked = S.curtain >= 50;
-  $("curtainS").textContent = S.curtain >= 95 ? "Đang mở" : S.curtain <= 5 ? "Đang đóng" : "Đang mở một phần (" + Math.round(S.curtain) + "%)";
   $("door").checked = !S.locked;
   $("doorS").textContent = S.locked ? "Đã đóng" : "Đang mở";
+  $("buzzer").checked = S.buzzer;
+  $("buzzerS").textContent = S.buzzer ? "Đang bật" : "Đang tắt";
 }
 
 /* ===== Sự kiện ===== */
 $("l1").onchange = e => {
   S.l1.on = e.target.checked;
   render();
-  send("light_main", S.l1, "Đèn trần " + (S.l1.on ? "bật" : "tắt"));
+  send("light", S.l1.on, "Đèn trần " + (S.l1.on ? "bật" : "tắt"));
 };
 
 $("fan").onchange = e => {
@@ -281,12 +231,6 @@ $("fan").onchange = e => {
   send("fan", S.fan, "Quạt " + (S.fan ? "bật" : "tắt"));
 };
 
-// Curtain toggle: ON = open, OFF = close.
-$("curtain").onchange = e => {
-  S.curtain = e.target.checked ? 100 : 0;
-  render();
-  send("curtain", S.curtain, "Rèm " + (S.curtain ? "đang mở" : "đang đóng"));
-};
 
 // Door toggle: ON = open, OFF = close. No automatic close timer.
 $("door").onchange = e => {
@@ -295,85 +239,48 @@ $("door").onchange = e => {
   send("door", S.locked ? "CLOSE" : "OPEN", "Cửa " + (S.locked ? "đang đóng" : "đang mở"));
 };
 
+$("buzzer").onchange = e => {
+  S.buzzer = e.target.checked;
+  render();
+  send("buzzer", S.buzzer, "Còi báo " + (S.buzzer ? "bật" : "tắt"));
+};
+
 // Tắt hết will also close the door; there is no automatic 5-second timer.
 $("off").onclick = async () => {
   S.l1.on = false;
   S.fan = false;
-  S.curtain = 0;
   S.locked = true;
+  S.buzzer = false;
   render();
 
   await Promise.all([
-    send("light_main", { on: false }, "Đèn trần đã tắt"),
+    send("light", false, "Đèn trần đã tắt"),
     send("fan", false, "Quạt đã tắt"),
-    send("curtain", 0, "Đã gửi lệnh đóng rèm"),
-    send("door", "CLOSE", "Đã gửi lệnh đóng cửa")
+    send("door", "CLOSE", "Đã gửi lệnh đóng cửa"),
+    send("buzzer", false, "Còi báo đã tắt")
   ]);
 
-  $("last").textContent = "Đã gửi lệnh tắt đèn, quạt và đóng rèm, cửa";
+  $("last").textContent = "Đã gửi lệnh tắt đèn, quạt, còi báo và đóng cửa";
 };
 
 
-/* ===== Nhiệt độ, độ ẩm =====
-   Đang giả lập. Khi có cảm biến thật, gọi showClimate(t, h) mỗi lần nhận dữ liệu. */
+/* ===== Nhiệt độ, độ ẩm ===== */
 function showClimate(t, h) {
-  $("temp").textContent = t.toFixed(1).replace(".", ",");
-  const feel = t >= 32 ? "Nóng, nên bật quạt" : t < 24 ? "Mát" : "Dễ chịu";
-  $("meta").textContent = feel + " · độ ẩm " + Math.round(h) + "%";
+  $("temp").textContent = t == null ? "--" : Number(t).toFixed(1).replace(".", ",");
+  $("meta").textContent = h == null ? "Đang chờ dữ liệu cảm biến" : "Độ ẩm " + Math.round(h) + "%";
 }
 
 function updateSensor(topic, payload) {
-  const value = Number(payload);
-
-  if (!Number.isFinite(value)) return;
-
-  switch (topic) {
-    case "home/sensor/temperature":
-      if (value < -40 || value > 85) return;
-      S.t = value;
-      break;
-
-    case "home/sensor/humidity":
-      if (value < 0 || value > 100) return;
-      S.h = value;
-      break;
-
-    case "home/sensor/light":
-      S.light = value;
-      break;
-
-    default:
-      return;
-  }
-
+  if (topic !== "home/esp32-01/sensors/state") return;
+  let readings;
+  try { readings = typeof payload === "string" ? JSON.parse(payload) : payload; }
+  catch { return; }
+  const temp = Number(readings.temperature ?? readings.temp);
+  const humidity = Number(readings.humidity ?? readings.hum);
+  if (Number.isFinite(temp) && temp >= -40 && temp <= 85) S.t = temp;
+  if (Number.isFinite(humidity) && humidity >= 0 && humidity <= 100) S.h = humidity;
   showClimate(S.t, S.h);
 }
-
-
-function updateAlert(topic, payload) {
-  const alerts = $("alerts");
-
-  if (topic === "home/alert/gas") {
-    alerts.dataset.gas = payload;
-  }
-
-  if (topic === "home/alert/motion") {
-    alerts.dataset.motion = payload;
-  }
-
-  const messages = [];
-
-  if (alerts.dataset.gas === "ALERT") {
-    messages.push("CẢNH BÁO: Phát hiện khí gas!");
-  }
-
-  if (alerts.dataset.motion === "DETECTED") {
-    messages.push("Phát hiện chuyển động!");
-  }
-
-  alerts.textContent = messages.join(" | ");
-}
-
 
 render(); showClimate(S.t, S.h);
 </script>

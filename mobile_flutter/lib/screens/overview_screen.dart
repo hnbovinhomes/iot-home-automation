@@ -23,7 +23,8 @@ class OverviewScreen extends StatelessWidget {
     final timeStr = s.updatedAt != null
         ? DateFormat('HH:mm').format(s.updatedAt!)
         : '--:--';
-
+    final esp32Online = ctrl.esp32Status == 'online';
+    final esp32Unknown = ctrl.esp32Status == 'unknown';
     return RefreshIndicator(
       color: AppTheme.surfaceActive,
       onRefresh: ctrl.refreshState,
@@ -74,6 +75,56 @@ class OverviewScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Container(
+  padding: const EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 12,
+  ),
+  decoration: BoxDecoration(
+    color: AppTheme.surface,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: AppTheme.border),
+  ),
+  child: Row(
+    children: [
+      Icon(
+        Icons.circle,
+        size: 11,
+        color: esp32Online
+            ? Colors.green
+            : esp32Unknown
+                ? Colors.orange
+                : Colors.red,
+      ),
+      const SizedBox(width: 10),
+      const Text(
+        'ESP32 Device',
+        style: TextStyle(
+          color: AppTheme.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      const Spacer(),
+      Text(
+        esp32Online
+            ? 'Online'
+            : esp32Unknown
+                ? 'Waiting'
+                : 'Offline',
+        style: TextStyle(
+          color: esp32Online
+              ? Colors.green
+              : esp32Unknown
+                  ? Colors.orange
+                  : Colors.red,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  ),
+),
+const SizedBox(height: 16),
+          Container(
+            
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppTheme.surface,
@@ -178,7 +229,7 @@ class OverviewScreen extends StatelessWidget {
                 active: s.fanLevel > 0,
                 locked: locked,
                 stateLabel: s.fanLevel > 0 ? 'On' : 'Off',
-                onToggle: (v) => ctrl.setFanLevel(v ? 2 : 0),
+                onToggle: (v) => ctrl.setFanLevel(v ? 1 : 0),
               ),
               _DeviceCard(
                 title: 'Front Door',
@@ -188,15 +239,6 @@ class OverviewScreen extends StatelessWidget {
                 locked: locked,
                 stateLabel: s.doorOpen ? 'Open' : 'Close',
                 onToggle: (v) => ctrl.setDoorOpen(v),
-              ),
-              _DeviceCard(
-                title: 'Curtain',
-                subtitle: '${s.curtainPct}% open',
-                icon: Icons.blinds_outlined,
-                active: s.curtainPct > 0,
-                locked: locked,
-                stateLabel: s.curtainPct > 0 ? 'On' : 'Off',
-                onToggle: (v) => ctrl.setCurtainPct(v ? 100 : 0),
               ),
             ],
           ),

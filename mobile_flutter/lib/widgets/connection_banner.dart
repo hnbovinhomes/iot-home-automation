@@ -4,13 +4,11 @@ import '../core/theme/app_theme.dart';
 
 class ConnectionBanner extends StatelessWidget {
   final NetworkStatus status;
-  final bool demoFallback;
   final VoidCallback onRetry;
 
   const ConnectionBanner({
     super.key,
     required this.status,
-    required this.demoFallback,
     required this.onRetry,
   });
 
@@ -22,9 +20,7 @@ class ConnectionBanner extends StatelessWidget {
     final color = isReconnecting ? AppTheme.accentAmber : AppTheme.accentDanger;
     final text = isReconnecting
         ? 'Đang kết nối lại Socket.IO...'
-        : demoFallback
-            ? 'Mất kết nối Backend (đang giữ UI cục bộ để test)'
-            : 'Mất kết nối Backend — lệnh sẽ rollback';
+        : 'Mất kết nối Backend — lệnh sẽ không được gửi';
 
     return Container(
       width: double.infinity,

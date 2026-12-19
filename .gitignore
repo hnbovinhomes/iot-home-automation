@@ -1,0 +1,14 @@
+# Secrets and runtime data
+.env
+backend/.env
+backend/data/
+# Node
+node_modules/
+backend/node_modules/
+npm-debug.log*
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+.flutter-versions
